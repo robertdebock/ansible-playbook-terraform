@@ -1,40 +1,44 @@
 variable "amount" {
-  description = "The number of instances to create."
+  description = "The number of machines to create."
   type        = number
   default     = 3
 }
 
-module "ssh_key" {
-  source     = "robertdebock/ssh_key/digitalocean"
-  version    = "2.0.0"
-  name       = "Robert de Bock"
-  public_key = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCWswOogkZz/ihQA0lENCwDwSzmtmBWtFwzIzDlfa+eb4rBt6rZBg7enKeMqYtStI/NDneBwZUFBDIMu5zJTbvg7A60/WDhWXZmU21tZnm8K7KREFYOUndc6h//QHig6IIaIwwBZHF1NgXLtZ0qrUUlNU5JSEhDJsObMlPHtE4vFP8twPnfc7hxAnYma5+knU6qTMCDvhBE5tGJdor4UGeAhu+SwSVDloYtt1vGTmnFn8M/OD/fRMksusPefxyshJ37jpB4jY/Z9vzaNHwcj33prwl1b/xRfxr/+KRJsyq+ZKs9u2TVw9g4p+XLdfDtzZ8thR2P3x3MFrZOdFmCbo/5"
+variable "image" {
+  description = "OrbStack image for the machines."
+  type        = string
+  default     = "fedora:44"
 }
 
-module "droplet" {
-  source   = "robertdebock/droplet/digitalocean"
-  version  = "1.0.0"
-  name     = "my-droplet-${count.index}"
-  ssh_keys = [module.ssh_key.id]
-  count    = var.amount
+variable "arch" {
+  description = "Machine architecture, arm64 or amd64 (Rosetta)."
+  type        = string
+  default     = "arm64"
 }
 
-data "cloudflare_zones" "default" {
-  filter {
-    name = "meinit.nl"
+resource "orbstack_machine" "node" {
+  count      = var.amount
+  name       = "pb-terraform-${format("%02d", count.index + 1)}"
+  image      = var.image
+  arch       = var.arch
+  username   = "ansible"
+  memory_mib = 1024
+  cloud_init = <<-EOT
+    #cloud-config
+    packages:
+      - python3
+  EOT
+}
+
+# Everything Ansible needs to connect to the machines.
+output "hosts" {
+  description = "Connection details per machine."
+  value = {
+    for m in orbstack_machine.node : m.name => {
+      host     = m.ssh_host
+      user     = m.ssh_user
+      key      = m.ssh_private_key_file
+      ssh_conf = m.ssh_config_file
+    }
   }
-}
-
-module "record" {
-  source  = "robertdebock/record/cloudflare"
-  version = "1.0.0"
-  name    = "my-droplet-${count.index}"
-  type    = "A"
-  value   = module.droplet[count.index].ipv4_address
-  zone_id = data.cloudflare_zones.default.zones[0].id
-  count   = var.amount
-}
-
-output "name" {
-  value = module.record.*.hostname
 }

@@ -1,0 +1,66 @@
+---
+- name: test if firewall_default_protocol is set correctly
+  assert:
+    that:
+      - firewall_default_protocol is defined
+      - firewall_default_protocol | length > 0
+      - firewall_default_protocol in ["tcp", "udp"]
+    quiet: yes
+
+- name: test if firewall_default_rule is set correctly
+  assert:
+    that:
+      - firewall_default_rule is defined
+      - firewall_default_rule | length > 0
+      - firewall_default_rule in ["allow", "deny"]
+    quiet: yes
+
+- name: test if firewall_services is set correctly
+  assert:
+    that:
+      - firewall_services | length > 0
+      - firewall_services is iterable
+    quiet: yes
+  when:
+    - firewall_services is defined
+
+- name: test if non-numeric item in firewall_services is set correctly
+  assert:
+    that:
+      - item.name is defined
+      - item.name | length > 0
+    quiet: yes
+  loop: "{{ firewall_services }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - firewall_services is defined
+    - item.name | type_debug != "int"
+
+- name: test if numeric item in firewall_services is set correctly
+  assert:
+    that:
+      - item.name is defined
+      - item.name | int
+      - item.name | int > 0
+      - item.name | int < 65536
+    quiet: yes
+  loop: "{{ firewall_services }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - firewall_services is defined
+    - item.name | int
+
+- name: test if item with state in firewall_services is set correctly
+  assert:
+    that:
+      - item.state | length > 0
+      - item.state in ["absent", "present"]
+    quiet: yes
+  loop: "{{ firewall_services }}"
+  loop_control:
+    label: "{{ item.state | default('unset') }}"
+  when:
+    - firewall_services is defined
+    - item.state is defined

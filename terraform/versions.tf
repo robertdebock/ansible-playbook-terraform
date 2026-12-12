@@ -1,8 +1,9 @@
 terraform {
+  required_version = ">= 1.6"
   required_providers {
-    cloudflare = {
-      source = "cloudflare/cloudflare"
+    orbstack = {
+      source  = "robertdebock/orbstack"
+      version = "~> 4.0"
     }
   }
-  required_version = ">= 0.13"
 }

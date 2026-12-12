@@ -1,5 +1,5 @@
 [development]
-localhost
+localhost ansible_connection=local
 
 [production]
-localhost
+localhost ansible_connection=local

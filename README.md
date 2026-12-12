@@ -12,6 +12,15 @@ In this experiment, Ansible calls Terraform, saves the hosts into an in-memory i
 +---------------------+
 ```
 
+## Run it
+
+The machines are OrbStack machines (macOS), created with the [OrbStack Terraform provider](https://registry.terraform.io/providers/robertdebock/orbstack). Terraform and the `community.general` collection are required.
+
+```
+ansible-playbook playbook.yml -e amount=2   # create the machines and install nginx
+ansible-playbook destroy.yml -e amount=2    # remove the machines
+```
+
 ## Setup
 
 The state of the used roles:
